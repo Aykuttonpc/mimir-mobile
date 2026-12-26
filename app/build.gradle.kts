@@ -9,8 +9,7 @@ plugins {
 }
 
 // Release imzalama parametreleri repo disinda: signing.properties (gitignored).
-// Dosya yoksa build kirilmaz, debug key'e duser — ama o key public repo'da oldugu
-// icin o cikti dagitilamaz.
+// Dosya yoksa release APK imzasiz cikar; Android imzasiz APK'yi kurmaz.
 val signingProps = Properties().apply {
     val propsFile = rootProject.file("signing.properties")
     if (propsFile.exists()) propsFile.inputStream().use { load(it) }
@@ -18,10 +17,7 @@ val signingProps = Properties().apply {
 val hasReleaseSigning = signingProps.getProperty("storeFile") != null
 
 if (!hasReleaseSigning) {
-    logger.warn(
-        "signing.properties yok -> release build DEBUG key ile imzalanacak. " +
-        "O keystore ve parolasi public repo'da; bu ciktiyi DAGITMA."
-    )
+    logger.warn("signing.properties yok -> release APK imzasiz cikacak ve kurulamaz.")
 }
 
 android {
@@ -38,17 +34,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Sabit debug keystore — her build ayni imzayi uretir, APK seamless update
-    // (Android signature mismatch ile "uygulama yuklenemedi" hatasi olmaz).
-    // Parolasi bilerek repo'da: bu key SADECE debug icin, guvenlik sinirinda degil.
+    // Debug icin ayar yok: Gradle her makinede kendi debug anahtarini uretir.
     signingConfigs {
-        create("mimirDebug") {
-            storeFile = file("mimir-debug.keystore")
-            storePassword = "mimirdebug"
-            keyAlias = "mimirdebug"
-            keyPassword = "mimirdebug"
-        }
-
         if (hasReleaseSigning) {
             create("release") {
                 // Mutlak yol repo disini gosterir; Project.file() onu modul dizinine
@@ -63,15 +50,10 @@ android {
     }
 
     buildTypes {
-        debug {
-            signingConfig = signingConfigs.getByName("mimirDebug")
-        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName(
-                if (hasReleaseSigning) "release" else "mimirDebug"
-            )
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

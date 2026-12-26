@@ -5,7 +5,6 @@
 
 [![Live](https://img.shields.io/badge/live-aykutonpc.com%2Fmimir-1E3A5F)](https://aykutonpc.com/mimir/health)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Aykuttonpc/mimir-mobile/actions/workflows/deploy-apk.yml/badge.svg)](https://github.com/Aykuttonpc/mimir-mobile/actions)
 [![minSdk](https://img.shields.io/badge/minSdk-24-3DDC84)](https://developer.android.com/about/versions/nougat)
 
 ## ✨ Features
@@ -19,7 +18,6 @@
 - 🎨 **Custom adaptive icon** — Mannaz rune (M) with amber glyph drop
 - ⬇️ **In-app auto-update** — sideload APK + force-update gate (HTTP 426)
 - 🔐 **Closed-network** — friend-key approval (no public discovery)
-- 🚀 **CI/CD** — GitHub Actions: push → debug APK build + VPS upload + force-update env
 
 ## 📸 Screens
 
@@ -72,14 +70,14 @@ cd mimir-mobile
 # Firebase Console → Add Android app (package: com.aykutcincik.mimir) → download
 # Save: app/google-services.json
 
-# 3. Build debug APK (uses deterministic mimir-debug.keystore committed to repo)
+# 3. Build debug APK (signed with your own local debug key)
 ./gradlew :app:assembleDebug
 
 # 4. Install
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> The repo ships with a **stable debug keystore** (`app/mimir-debug.keystore`) so every CI build signs identically — APK updates install seamlessly without uninstall. Production release builds need a separate keystore (Sprint #14+).
+> No signing key is kept in the repo. A release build without `signing.properties` comes out unsigned and cannot be installed.
 
 ## 🎨 Theme & Brand
 
@@ -106,18 +104,12 @@ Documented in [`.claudeteam/DECISIONS.md`](.claudeteam/DECISIONS.md). Key mobile
 - HTTPS-only (`usesCleartextTraffic=false`)
 - DataStore token storage (Android internal storage, app-private)
 - WebRTC media is end-to-end DTLS-SRTP encrypted (DM and call content never decrypted by FCM/TURN)
-- Sensitive files gitignored: `.env*`, `secrets/`, `*.jks`, `*.keystore` (debug keystore is the only explicit exception)
-- `mimir-debug.keystore` is **debug-only**; production release builds use a separate keystore
+- Sensitive files gitignored: `.env*`, `secrets/`, `*.jks`, `*.keystore`
+- The old `mimir-debug.keystore` is still in the git history and must be treated as public; nothing is signed with it any more
 
 ## 🔄 CI/CD
 
-GitHub Actions workflow at [`.github/workflows/deploy-apk.yml`](.github/workflows/deploy-apk.yml):
-
-1. **Push to master** → JDK 17 + Gradle cache → `assembleDebug` → APK
-2. SCP to VPS `/opt/mimir/apks/`
-3. Update `.env.prod` (LATEST_APP_VERSION_ANDROID + URL)
-4. Optional `force=true` dispatch → also bumps MIN_APP_VERSION_ANDROID (old APKs get HTTP 426)
-5. Healthcheck on backend container, fail → no env mutation
+None here. The app now lives under `android/` in [mimir](https://github.com/Aykuttonpc/mimir), which builds and publishes the releases.
 
 ## 🔌 Backend Companion
 
